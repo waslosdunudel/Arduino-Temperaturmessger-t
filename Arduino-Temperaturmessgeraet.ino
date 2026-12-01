@@ -16,11 +16,14 @@ int bitwertNTC1 = 0;
 int bitwertNTC2 = 0;
 double tCelsius1 = 0.0;
 double tCelsius2 = 0.0;
-
+int bitwertNTC1_korrektur = 0;
+int bitwertNTC2_korrektur = 0;
 // Temperaturmessung mit NTC im Spannungsteiler
 // Schaltung: +5 V -- Vorwiderstand 10 kOhm -- A0 -- NTC -- GND
 const int SENSOR_PIN1 = A0;
-const int SENSOR_PIN2 = A1;
+const int SENSOR_PIN1_korrektur = A1;
+const int SENSOR_PIN2 = A2;
+const int SENSOR_PIN2_korrektur = A3;
 const long R_VOR = 10000;              // Vorwiderstand in Ohm
 const long R_NENN = 10000;             // NTC-Widerstand bei 25 °C in Ohm
 const int B_WERT = 3950;               // B-Wert des NTC laut Datenblatt
@@ -55,12 +58,16 @@ void loop()
 
   // serial Monitor Debugging
   Serial.println("Sensormessung 1:");
+  Serial.print("korrektur: ");
+  Serial.println(bitwertNTC1_korrektur);
   Serial.print("Analog: ");
   Serial.println(bitwertNTC1);
   Serial.print("Temperatur: ");
   Serial.print(tCelsius1);
   Serial.println(" °C");
   Serial.println("Sensormessung 2:");
+  Serial.print("korrektur: ");
+  Serial.println(bitwertNTC2_korrektur);
   Serial.print("Analog: ");
   Serial.println(bitwertNTC2);
   Serial.print("Temperatur: ");
@@ -83,7 +90,6 @@ void display() {
         startup();
       } else {
         displayzustand = 2;
-        zustand2_starttime = millis();
       }
       break;
     }
@@ -119,9 +125,21 @@ void readtemps() {
   if (temp_elapsed > 500) {
     bitwertNTC1 = analogRead(SENSOR_PIN1);
     bitwertNTC2 = analogRead(SENSOR_PIN2);
-    tCelsius1 = calctemperature(bitwertNTC1);
-    tCelsius2 = calctemperature(bitwertNTC2);
+    bitwertNTC1_korrektur = analogRead(SENSOR_PIN1_korrektur);
+    bitwertNTC2_korrektur = analogRead(SENSOR_PIN2_korrektur);
+    tCelsius1 = korrekturwert(calctemperature(bitwertNTC1), bitwertNTC1_korrektur);
+    tCelsius2 = korrekturwert(calctemperature(bitwertNTC2), bitwertNTC2_korrektur);
     temptime = millis();
+  }
+}
+
+double korrekturwert(int tCelsius, int bitwertNTC_korrektur) {
+  if (bitwertNTC_korrektur < 5 || bitwertNTC_korrektur > 1018) {
+    Serial.println("Sensorfehler: Schaltung pruefen");
+    return NAN;
+  } else {
+    double korrigiertertCelsius = tCelsius + (bitwertNTC_korrektur * 10.0 / 512.0 - 15.0);
+    return korrigiertertCelsius;
   }
 }
 
