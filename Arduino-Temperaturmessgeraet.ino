@@ -53,7 +53,9 @@ void setup()
 
 void loop()
 {
-  readtemps();
+  if (displayzustand == 2) {
+    readtemps();
+  }
   display();
 
   // serial Monitor Debugging
