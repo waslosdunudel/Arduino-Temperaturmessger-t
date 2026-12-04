@@ -10,7 +10,7 @@ unsigned long temptime = 0;
 unsigned long zustand1_starttime = 0;
 unsigned long zustand1_elapsed = 0;
 int displayzustand = 0;
-
+int errorcode = 0;
 // tempmessung
 int bitwertNTC1 = 0;
 int bitwertNTC2 = 0;
@@ -57,24 +57,6 @@ void loop()
     readtemps();
   }
   display();
-
-  // serial Monitor Debugging
-  Serial.println("Sensormessung 1:");
-  Serial.print("korrektur: ");
-  Serial.println(bitwertNTC1_korrektur);
-  Serial.print("Analog: ");
-  Serial.println(bitwertNTC1);
-  Serial.print("Temperatur: ");
-  Serial.print(tCelsius1);
-  Serial.println(" °C");
-  Serial.println("Sensormessung 2:");
-  Serial.print("korrektur: ");
-  Serial.println(bitwertNTC2_korrektur);
-  Serial.print("Analog: ");
-  Serial.println(bitwertNTC2);
-  Serial.print("Temperatur: ");
-  Serial.print(tCelsius2);
-  Serial.println(" °C");
 }
 
 void display() {
@@ -97,8 +79,9 @@ void display() {
     }
     case 2: // Display shows Temps
       if (isnan(tCelsius1) || isnan(tCelsius2)) {
-        displayerroronscreen(1);
+        displayerroronscreen(errorcode);
       } else {
+        errorcode = 0;
         displaycurrenttemperatureonscreen(tCelsius1, tCelsius2);
       }
       if (digitalRead(button) == HIGH) {
@@ -132,12 +115,31 @@ void readtemps() {
     tCelsius1 = korrekturwert(calctemperature(bitwertNTC1), bitwertNTC1_korrektur);
     tCelsius2 = korrekturwert(calctemperature(bitwertNTC2), bitwertNTC2_korrektur);
     temptime = millis();
+
+    // serial Monitor Debugging
+    Serial.println("Sensormessung 1:");
+    Serial.print("korrektur: ");
+    Serial.println(bitwertNTC1_korrektur);
+    Serial.print("Analog: ");
+    Serial.println(bitwertNTC1);
+    Serial.print("Temperatur: ");
+    Serial.print(tCelsius1);
+    Serial.println(" °C");
+    Serial.println("Sensormessung 2:");
+    Serial.print("korrektur: ");
+    Serial.println(bitwertNTC2_korrektur);
+    Serial.print("Analog: ");
+    Serial.println(bitwertNTC2);
+    Serial.print("Temperatur: ");
+    Serial.print(tCelsius2);
+    Serial.println(" °C");
   }
 }
 
-double korrekturwert(int tCelsius, int bitwertNTC_korrektur) {
+double korrekturwert(double tCelsius, int bitwertNTC_korrektur) {
   if (bitwertNTC_korrektur < 5 || bitwertNTC_korrektur > 1018) {
     Serial.println("Sensorfehler: Schaltung pruefen");
+    errorcode = 2;
     return NAN;
   } else {
     double korrigiertertCelsius = tCelsius + (bitwertNTC_korrektur * 10.0 / 512.0 - 15.0);
@@ -148,6 +150,7 @@ double korrekturwert(int tCelsius, int bitwertNTC_korrektur) {
 double calctemperature(int bitwertNTC) {
   if (bitwertNTC < 5 || bitwertNTC > 1018) {
     Serial.println("Sensorfehler: Schaltung pruefen");
+    errorcode = 1;
     return NAN;
   } else {
     
@@ -178,7 +181,7 @@ void displaycurrenttemperatureonscreen(double tCelsius1, double tCelsius2) {
 void displayerroronscreen(int errorcode) {
   switch (errorcode) {
     case 1:
-      Serial.println("Sensorfehler: Schaltung pruefen");
+      Serial.println("Sensorfehler: Schaltung pruefen (Fehlercode 1)");
       lcd_1.clear();
       lcd_1.setCursor(0, 0);
       lcd_1.print("Sensorfehler " + String(errorcode));
@@ -186,7 +189,7 @@ void displayerroronscreen(int errorcode) {
       lcd_1.print("Schaltung pruefen");
       break;
     default:
-      Serial.println("Unbekannter Fehlercode");
+      Serial.println("Unbekannter Fehlercode (Fehlercode " + String(errorcode) + ")");
       lcd_1.clear();
       lcd_1.setCursor(0, 0);
       lcd_1.print("Unbekannter ");
